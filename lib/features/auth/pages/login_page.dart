@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/constants/app_color.dart';
-import '../widgets/auth_widgets.dart';
 import '../../../services/auth_service.dart';
 import '../../home/home.dart';
+import '../reset_kata_sandi/forgot_password_page.dart';
 import 'registration_page.dart';
 
 class LoginPage extends StatefulWidget {
@@ -268,29 +268,41 @@ class _LoginPageState extends State<LoginPage> {
                 return null;
               },
             ),
-            SizedBox(height: s(8)),
+            SizedBox(height: s(4)),
             Align(
               alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: () {
-                  Navigator.pushNamed(context, '/forgot-password');
-                },
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.textPrimary,
-                  padding: EdgeInsets.symmetric(vertical: s(5)),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: Text(
-                  'Lupa Kata Sandi?',
-                  style: TextStyle(
-                    fontSize: s(11),
-                    fontWeight: FontWeight.w500,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  key: const Key('login_forgot_password_button'),
+                  borderRadius: BorderRadius.circular(s(6)),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ForgotPasswordPage(
+                          initialEmail: _emailController.text.trim(),
+                        ),
+                      ),
+                    );
+                  },
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: s(8),
+                      vertical: s(8),
+                    ),
+                    child: Text(
+                      'Lupa Kata Sandi?',
+                      style: TextStyle(
+                        fontSize: s(11.5),
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
-            SizedBox(height: s(10)),
+            SizedBox(height: s(6)),
 
             // Tombol Masuk
             SizedBox(

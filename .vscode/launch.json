@@ -1,0 +1,17 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "E-Absensi (Preview EPIC 5 - Pilih Role)",
+            "request": "launch",
+            "type": "dart",
+            "program": "lib/main_test.dart"
+        },
+        {
+            "name": "E-Absensi (Main App)",
+            "request": "launch",
+            "type": "dart",
+            "program": "lib/main.dart"
+        }
+    ]
+}

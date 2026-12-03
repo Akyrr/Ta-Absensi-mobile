@@ -99,4 +99,17 @@ class AppColors {
   static const Color izin = statusWarning;
   static const Color alpa = statusError;
   static const Color sakit = statusInfo;
+  static const Color dispensasi = brandTertiary;
+
+  // Token status EPIC 5 (Student Attendance)
+  static const Color statusHadir = statusSuccess;
+  static const Color statusHadirBg = Color(0xFFE8F0EB);
+  static const Color statusIzin = statusWarning;
+  static const Color statusIzinBg = statusBackgroundWarning;
+  static const Color statusAlpha = statusError;
+  static const Color statusAlphaBg = statusBackgroundError;
+  static const Color statusSakit = statusInfo;
+  static const Color statusSakitBg = statusBackgroundInfo;
+  static const Color statusDispensasi = brandTertiary;
+  static const Color statusDispensasiBg = backgroundPrimary;
 }

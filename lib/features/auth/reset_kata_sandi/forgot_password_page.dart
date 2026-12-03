@@ -6,11 +6,25 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_color.dart';
 import '../../../core/utils/auth_utils.dart';
 import '../../../services/auth_service.dart';
+import '../pages/login_page.dart';
 import '../widgets/auth_widgets.dart';
 import 'otp_verification_page.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
-  const ForgotPasswordPage({super.key});
+  final String? initialEmail;
+  final Future<void> Function(String email)? onSendOtp;
+  final Future<OtpResult> Function(String email, String code)? onVerifyOtp;
+  final Future<void> Function(String email)? onResendOtp;
+  final Future<void> Function(String email, String newPassword)? onResetPassword;
+
+  const ForgotPasswordPage({
+    super.key,
+    this.initialEmail,
+    this.onSendOtp,
+    this.onVerifyOtp,
+    this.onResendOtp,
+    this.onResetPassword,
+  });
 
   @override
   State<ForgotPasswordPage> createState() => _ForgotPasswordPageState();
@@ -28,6 +42,9 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialEmail != null && widget.initialEmail!.isNotEmpty) {
+      _emailCtrl.text = widget.initialEmail!;
+    }
     _startCooldown(AuthService.remainingCooldown);
   }
 
@@ -71,7 +88,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       _loading = true;
     });
     try {
-      await AuthService.sendOtp(_emailCtrl.text.trim());
+      final sender = widget.onSendOtp ?? AuthService.sendOtp;
+      await sender(_emailCtrl.text.trim());
       if (!mounted) return;
       setState(() {
         _sent = true;
@@ -96,7 +114,12 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => OtpVerificationPage(email: _emailCtrl.text.trim()),
+        builder: (_) => OtpVerificationPage(
+          email: _emailCtrl.text.trim(),
+          onVerifyOtp: widget.onVerifyOtp,
+          onResendOtp: widget.onResendOtp ?? widget.onSendOtp,
+          onResetPassword: widget.onResetPassword,
+        ),
       ),
     );
   }
@@ -187,7 +210,16 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
           const SizedBox(height: 8),
           Center(
             child: TextButton(
-              onPressed: () => Navigator.maybePop(context),
+              onPressed: () {
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                } else {
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+                  );
+                }
+              },
               child: const Text(
                 'Kembali ke Halaman Masuk',
                 style: TextStyle(

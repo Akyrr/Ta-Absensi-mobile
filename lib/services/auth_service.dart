@@ -114,11 +114,13 @@ class AuthService {
   static Future<void> _requestOtp(String path, String email) async {
     if (remainingCooldown > 0) throw RateLimitException('OTP_RESEND_TOO_SOON');
 
-    final res = await http.post(
-      Uri.parse('${ApiConfig.auth}/$path'),
-      headers: _headers,
-      body: jsonEncode({'email': email}),
-    );
+    final res = await http
+        .post(
+          Uri.parse('${ApiConfig.auth}/$path'),
+          headers: _headers,
+          body: jsonEncode({'email': email}),
+        )
+        .timeout(ApiConfig.timeout);
     final body = _decode(res);
     final code = (body['code'] ?? '').toString();
 
@@ -164,15 +166,17 @@ class AuthService {
       throw AuthException('OTP_INVALID', 'Kode OTP belum diisi.');
     }
 
-    final res = await http.post(
-      Uri.parse('${ApiConfig.auth}/forgot-password/verify'),
-      headers: _headers,
-      body: jsonEncode({
-        'email': email,
-        'code': code,
-        'new_password': newPassword,
-      }),
-    );
+    final res = await http
+        .post(
+          Uri.parse('${ApiConfig.auth}/forgot-password/verify'),
+          headers: _headers,
+          body: jsonEncode({
+            'email': email,
+            'code': code,
+            'new_password': newPassword,
+          }),
+        )
+        .timeout(ApiConfig.timeout);
     final body = _decode(res);
 
     if (body['code'] != 'AUTH_PASSWORD_CHANGED') {

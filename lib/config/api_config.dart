@@ -16,4 +16,12 @@ class ApiConfig {
   static const String authPrefix = '/api/v1/auth';
 
   static String get auth => '$baseUrl$authPrefix';
+
+  static const Duration timeout = Duration(seconds: 15);
+
+  static Map<String, String> authHeaders(String token) => {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+      };
 }

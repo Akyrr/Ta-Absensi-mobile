@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/constants/app_color.dart';
 import '../../../services/auth_service.dart';
@@ -13,12 +14,14 @@ class RegistrationPage extends StatefulWidget {
 
 class _RegistrationPageState extends State<RegistrationPage> {
   final _formKey = GlobalKey<FormState>();
+  final _confirmKey = GlobalKey<FormFieldState<String>>();
 
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _nisnController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  final _passwordFocus = FocusNode();
 
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
@@ -39,8 +42,9 @@ class _RegistrationPageState extends State<RegistrationPage> {
         _hasNumber,
       ].where((condition) => condition).length;
 
+  bool get _allRulesMet => _passwordScore == 3;
+
   String get _passwordStrength {
-    if (_password.isEmpty) return 'Belum diisi';
     if (_passwordScore == 3) return 'Kuat';
     if (_passwordScore == 2) return 'Sedang';
     return 'Lemah';
@@ -52,6 +56,42 @@ class _RegistrationPageState extends State<RegistrationPage> {
     return AppColors.statusError;
   }
 
+  /// Tombol "Daftar Sekarang" hanya aktif kalau semua kolom sudah valid.
+  bool get _isFormValid {
+    final name = _nameController.text.trim();
+    final email = _emailController.text.trim();
+    final nisn = _nisnController.text;
+    return name.length >= 2 &&
+        name.length <= 150 &&
+        email.length <= 255 &&
+        RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email) &&
+        RegExp(r'^\d{10}$').hasMatch(nisn) &&
+        _allRulesMet &&
+        _password.length <= 72 &&
+        _confirmPasswordController.text == _password;
+  }
+
+  bool get _canSubmit => _isFormValid && !_isLoading && !_isSuccess;
+
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    for (final c in [
+      _nameController,
+      _emailController,
+      _nisnController,
+      _passwordController,
+      _confirmPasswordController,
+    ]) {
+      c.addListener(_refresh);
+    }
+    _passwordFocus.addListener(_refresh);
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -59,6 +99,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
     _nisnController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
@@ -143,7 +184,6 @@ class _RegistrationPageState extends State<RegistrationPage> {
             final screenWidth = constraints.maxWidth;
             final screenHeight = constraints.maxHeight;
 
-            // Form lebih lebar di layar besar dan tetap nyaman di HP.
             final formWidth = screenWidth >= 700
                 ? 520.0
                 : (screenWidth - 32).clamp(280.0, 520.0).toDouble();
@@ -151,13 +191,11 @@ class _RegistrationPageState extends State<RegistrationPage> {
             return SingleChildScrollView(
               keyboardDismissBehavior:
                   ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  minHeight: (screenHeight - 44).clamp(
-                    0.0,
-                    double.infinity,
-                  ),
+                  minHeight:
+                      (screenHeight - 40).clamp(0.0, double.infinity),
                 ),
                 child: Align(
                   alignment: Alignment.topCenter,
@@ -167,9 +205,10 @@ class _RegistrationPageState extends State<RegistrationPage> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         _buildHeader(),
-                        const SizedBox(height: 28),
-                        _buildRegistrationCard(),
                         const SizedBox(height: 20),
+                        _buildRegistrationCard(),
+                        const SizedBox(height: 18),
+                        _buildFooter(),
                       ],
                     ),
                   ),
@@ -190,7 +229,6 @@ class _RegistrationPageState extends State<RegistrationPage> {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              // Tombol Back tetap di posisi semula.
               Align(
                 alignment: Alignment.centerLeft,
                 child: Material(
@@ -211,29 +249,25 @@ class _RegistrationPageState extends State<RegistrationPage> {
                   ),
                 ),
               ),
-              // Ikon digeser sedikit ke bawah.
-              Transform.translate(
-                offset: const Offset(0, 68),
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: AppColors.brandPrimary,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    Icons.menu_book_rounded,
-                    color: AppColors.textWhite,
-                    size: 27,
-                  ),
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppColors.brandPrimary,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.menu_book_rounded,
+                  color: AppColors.textWhite,
+                  size: 27,
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 84),
+        const SizedBox(height: 12),
         Text(
-          'Daftar sebagai Siswa',
+          'Buat Akun Baru',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 25,
@@ -241,10 +275,9 @@ class _RegistrationPageState extends State<RegistrationPage> {
             color: AppColors.textPrimary,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Text(
-          'Lengkapi data diri untuk memulai presensi\n'
-          'dan jurnal sekolah.',
+          'Lengkapi data diri untuk memulai presensi dan jurnal sekolah.',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 12,
@@ -257,9 +290,13 @@ class _RegistrationPageState extends State<RegistrationPage> {
   }
 
   Widget _buildRegistrationCard() {
+    final showRules = _passwordFocus.hasFocus ||
+        (_password.isNotEmpty && !_allRulesMet);
+    final showStrength = _passwordFocus.hasFocus && _password.isNotEmpty;
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
       decoration: BoxDecoration(
         color: AppColors.backgroundWhite,
         borderRadius: BorderRadius.circular(18),
@@ -286,25 +323,17 @@ class _RegistrationPageState extends State<RegistrationPage> {
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
               style: _fieldTextStyle(),
-              decoration: _inputDecoration(
-                hint: 'Masukkan nama lengkap',
-              ),
+              decoration: _inputDecoration(hint: 'Masukkan nama lengkap'),
               validator: (value) {
                 final v = value?.trim() ?? '';
-                if (v.isEmpty) {
-                  return 'Nama lengkap wajib diisi';
-                }
-                if (v.length < 2) {
-                  return 'Nama minimal 2 karakter';
-                }
-                if (v.length > 150) {
-                  return 'Nama maksimal 150 karakter';
-                }
+                if (v.isEmpty) return 'Nama lengkap wajib diisi';
+                if (v.length < 2) return 'Nama minimal 2 karakter';
+                if (v.length > 150) return 'Nama maksimal 150 karakter';
                 return null;
               },
             ),
 
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             _buildLabel('Surel'),
             const SizedBox(height: 8),
             TextFormField(
@@ -312,9 +341,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               style: _fieldTextStyle(),
-              decoration: _inputDecoration(
-                hint: 'Masukkan surel',
-              ),
+              decoration: _inputDecoration(hint: 'Masukkan surel'),
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
                   return 'Surel wajib diisi';
@@ -330,7 +357,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
               },
             ),
 
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             _buildLabel('NISN'),
             const SizedBox(height: 8),
             TextFormField(
@@ -340,9 +367,8 @@ class _RegistrationPageState extends State<RegistrationPage> {
               maxLength: 10,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               style: _fieldTextStyle(),
-              decoration: _inputDecoration(
-                hint: 'Masukkan 10 digit NISN',
-              ).copyWith(counterText: ''),
+              decoration: _inputDecoration(hint: 'Masukkan 10 digit NISN')
+                  .copyWith(counterText: ''),
               validator: (value) {
                 if (value == null || value.isEmpty) {
                   return 'NISN wajib diisi';
@@ -354,27 +380,26 @@ class _RegistrationPageState extends State<RegistrationPage> {
               },
             ),
 
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             _buildLabel('Kata Sandi'),
             const SizedBox(height: 8),
             TextFormField(
               controller: _passwordController,
+              focusNode: _passwordFocus,
               obscureText: _obscurePassword,
               textInputAction: TextInputAction.next,
               style: _fieldTextStyle(),
               onChanged: (_) {
-                setState(() => _isSuccess = false);
-                _formKey.currentState?.validate();
+                // Cek ulang konfirmasi saja (bukan seluruh form).
+                if (_confirmPasswordController.text.isNotEmpty) {
+                  _confirmKey.currentState?.validate();
+                }
               },
-              decoration: _inputDecoration(
-                hint: 'Masukkan kata sandi',
-              ).copyWith(
+              decoration: _inputDecoration(hint: 'Masukkan kata sandi')
+                  .copyWith(
                 suffixIcon: IconButton(
-                  onPressed: () {
-                    setState(() {
-                      _obscurePassword = !_obscurePassword;
-                    });
-                  },
+                  onPressed: () =>
+                      setState(() => _obscurePassword = !_obscurePassword),
                   icon: Icon(
                     _obscurePassword
                         ? Icons.visibility_outlined
@@ -388,51 +413,51 @@ class _RegistrationPageState extends State<RegistrationPage> {
                 if (value == null || value.isEmpty) {
                   return 'Kata sandi wajib diisi';
                 }
-                if (value.length < 8) {
-                  return 'Kata sandi minimal 8 karakter';
-                }
-                if (value.length > 72) {
-                  return 'Kata sandi maksimal 72 karakter';
-                }
+                if (value.length < 8) return 'Kata sandi minimal 8 karakter';
+                if (value.length > 72) return 'Kata sandi maksimal 72 karakter';
                 return null;
               },
             ),
 
-            const SizedBox(height: 8),
-            _buildPasswordStrength(),
-            const SizedBox(height: 6),
-            _buildPasswordRequirement(
-              'Minimal 8 karakter',
-              _hasMinLength,
-            ),
-            _buildPasswordRequirement(
-              'Mengandung huruf besar & huruf kecil',
-              _hasUppercase && _hasLowercase,
-            ),
-            _buildPasswordRequirement(
-              'Mengandung minimal 1 angka',
-              _hasNumber,
-            ),
+            if (showStrength) ...[
+              const SizedBox(height: 8),
+              _buildPasswordStrength(),
+            ],
+            if (showRules) ...[
+              const SizedBox(height: 6),
+              _buildPasswordRequirement('Minimal 8 karakter.', _hasMinLength),
+              _buildPasswordRequirement(
+                'Mengandung huruf besar dan huruf kecil.',
+                _hasUppercase && _hasLowercase,
+              ),
+              _buildPasswordRequirement(
+                'Mengandung minimal 1 angka.',
+                _hasNumber,
+              ),
+            ],
 
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             _buildLabel('Konfirmasi Kata Sandi'),
             const SizedBox(height: 8),
             TextFormField(
+              key: _confirmKey,
               controller: _confirmPasswordController,
               obscureText: _obscureConfirmPassword,
               textInputAction: TextInputAction.done,
-              onFieldSubmitted: (_) => _register(),
+              onFieldSubmitted: (_) {
+                if (_canSubmit) _register();
+              },
               style: _fieldTextStyle(),
-              decoration: _inputDecoration(
-                hint: 'Ulangi kata sandi',
-              ).copyWith(
+              decoration: _inputDecoration(hint: 'Ulangi kata sandi').copyWith(
+                helperText: 'Ulangi kata sandi untuk memastikan kesamaan.',
+                helperStyle: TextStyle(
+                  fontSize: 11,
+                  color: AppColors.textTertiary,
+                ),
                 suffixIcon: IconButton(
-                  onPressed: () {
-                    setState(() {
-                      _obscureConfirmPassword =
-                          !_obscureConfirmPassword;
-                    });
-                  },
+                  onPressed: () => setState(
+                    () => _obscureConfirmPassword = !_obscureConfirmPassword,
+                  ),
                   icon: Icon(
                     _obscureConfirmPassword
                         ? Icons.visibility_outlined
@@ -453,16 +478,19 @@ class _RegistrationPageState extends State<RegistrationPage> {
               },
             ),
 
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
               height: 46,
               child: ElevatedButton(
-                onPressed: (_isLoading || _isSuccess) ? null : _register,
+                onPressed: _canSubmit ? _register : null,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.brandPrimary,
                   foregroundColor: AppColors.textWhite,
-                  disabledBackgroundColor: AppColors.brandTertiary,
+                  // Nonaktif = abu-abu, tetapi saat loading tetap gelap.
+                  disabledBackgroundColor: _isLoading
+                      ? AppColors.brandPrimary
+                      : AppColors.brandTertiary,
                   disabledForegroundColor: AppColors.textWhite,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
@@ -486,14 +514,70 @@ class _RegistrationPageState extends State<RegistrationPage> {
                         ],
                       )
                     : Text(
-                        _isSuccess
-                            ? 'Registrasi Berhasil'
-                            : 'Daftar Sekarang',
+                        _isSuccess ? 'Registrasi Berhasil' : 'Daftar Sekarang',
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
+              ),
+            ),
+
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                const Expanded(child: Divider(color: AppColors.borderPrimary)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    'atau daftar dengan',
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: AppColors.textTertiary,
+                    ),
+                  ),
+                ),
+                const Expanded(child: Divider(color: AppColors.borderPrimary)),
+              ],
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              height: 46,
+              child: OutlinedButton(
+                onPressed: _isLoading
+                    ? null
+                    : () => setState(() {
+                          _isSuccess = false;
+                          _errorMessage = 'Google Sign-In belum dihubungkan.';
+                        }),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.textPrimary,
+                  padding: EdgeInsets.zero,
+                  side: const BorderSide(color: AppColors.borderPrimary),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SvgPicture.asset(
+                      'assets/icons/ic_google.svg',
+                      width: 18,
+                      height: 18,
+                      fit: BoxFit.contain,
+                    ),
+                    const SizedBox(width: 9),
+                    const Text(
+                      'Daftar dengan Google',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -502,11 +586,34 @@ class _RegistrationPageState extends State<RegistrationPage> {
     );
   }
 
-  TextStyle _fieldTextStyle() {
-    return TextStyle(
-      fontSize: 13,
-      color: AppColors.textPrimary,
+  Widget _buildFooter() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          'Sudah punya akun? ',
+          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+        ),
+        InkWell(
+          onTap: _isLoading
+              ? null
+              : () => Navigator.of(context)
+                  .pushNamedAndRemoveUntil('/login', (_) => false),
+          child: Text(
+            'Masuk',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
+          ),
+        ),
+      ],
     );
+  }
+
+  TextStyle _fieldTextStyle() {
+    return TextStyle(fontSize: 13, color: AppColors.textPrimary);
   }
 
   Widget _buildLabel(String text) {
@@ -531,19 +638,15 @@ class _RegistrationPageState extends State<RegistrationPage> {
     return InputDecoration(
       isDense: false,
       hintText: hint,
-      hintStyle: TextStyle(
-        fontSize: 12,
-        color: AppColors.textTertiary,
-      ),
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 13,
-        vertical: 14,
-      ),
+      hintStyle: TextStyle(fontSize: 12, color: AppColors.textTertiary),
+      errorStyle: TextStyle(fontSize: 11, color: AppColors.statusError),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 14),
       filled: true,
-      fillColor: AppColors.backgroundWhite,
+      // Kolom berlatar abu-abu muda seperti di desain.
+      fillColor: AppColors.backgroundPrimary,
       border: border(AppColors.borderPrimary),
       enabledBorder: border(AppColors.borderPrimary),
-      focusedBorder: border(AppColors.brandTertiary),
+      focusedBorder: border(AppColors.borderStrong),
       errorBorder: border(AppColors.statusError),
       focusedErrorBorder: border(AppColors.statusError),
     );
@@ -551,6 +654,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
 
   Widget _buildPasswordStrength() {
     final color = _passwordStrengthColor;
+    final activeCount = _passwordScore < 1 ? 1 : _passwordScore;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -560,18 +664,13 @@ class _RegistrationPageState extends State<RegistrationPage> {
           children: [
             Text(
               'Kekuatan kata sandi',
-              style: TextStyle(
-                fontSize: 11,
-                color: AppColors.textTertiary,
-              ),
+              style: TextStyle(fontSize: 11, color: AppColors.textTertiary),
             ),
             Text(
               _passwordStrength,
               style: TextStyle(
                 fontSize: 11,
-                color: _password.isEmpty
-                    ? AppColors.textTertiary
-                    : color,
+                color: color,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -580,17 +679,12 @@ class _RegistrationPageState extends State<RegistrationPage> {
         const SizedBox(height: 5),
         Row(
           children: List.generate(3, (index) {
-            final active =
-                _password.isNotEmpty && index < _passwordScore;
-
             return Expanded(
               child: Container(
-                margin: EdgeInsets.only(
-                  right: index == 2 ? 0 : 5,
-                ),
+                margin: EdgeInsets.only(right: index == 2 ? 0 : 5),
                 height: 3,
                 decoration: BoxDecoration(
-                  color: active ? color : AppColors.borderPrimary,
+                  color: index < activeCount ? color : AppColors.borderPrimary,
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),
@@ -602,9 +696,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
   }
 
   Widget _buildPasswordRequirement(String text, bool isMet) {
-    final color = isMet
-        ? AppColors.statusSuccess
-        : AppColors.textTertiary;
+    final color = isMet ? AppColors.statusSuccess : AppColors.textTertiary;
 
     return Padding(
       padding: const EdgeInsets.only(top: 5),
@@ -618,13 +710,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
           ),
           const SizedBox(width: 7),
           Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                fontSize: 11,
-                color: color,
-              ),
-            ),
+            child: Text(text, style: TextStyle(fontSize: 11, color: color)),
           ),
         ],
       ),
@@ -642,11 +728,8 @@ class _RegistrationPageState extends State<RegistrationPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.check_circle_outline,
-            color: AppColors.statusSuccess,
-            size: 19,
-          ),
+          Icon(Icons.check_circle_outline,
+              color: AppColors.statusSuccess, size: 19),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -663,10 +746,8 @@ class _RegistrationPageState extends State<RegistrationPage> {
                 const SizedBox(height: 3),
                 Text(
                   'Akun siswa siap digunakan. Mengarahkan ke halaman masuk...',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: AppColors.statusSuccess,
-                  ),
+                  style:
+                      TextStyle(fontSize: 11, color: AppColors.statusSuccess),
                 ),
               ],
             ),
@@ -687,11 +768,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.error_outline,
-            color: AppColors.statusError,
-            size: 19,
-          ),
+          Icon(Icons.error_outline, color: AppColors.statusError, size: 19),
           const SizedBox(width: 8),
           Expanded(
             child: Text(

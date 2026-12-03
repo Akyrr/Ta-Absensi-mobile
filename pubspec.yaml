@@ -37,6 +37,12 @@ dependencies:
   flutter_svg: ^2.3.0
   http: ^1.6.0
   flutter_secure_storage: ^11.2.0
+  image_picker: ^1.2.4
+  file_picker: ^13.4.1
+  share_plus: ^13.3.1
+  path_provider: ^2.1.6
+  archive: ^4.7.1
+  xml: ^6.6.1
 
 dev_dependencies:
   flutter_test:
@@ -64,9 +70,13 @@ flutter:
 
   assets:
     - assets/icons/ic_google.svg
-
-
     - assets/images/E-Absensi_logo.svg
+    - assets/icons/epic3/header_bg.png
+    - assets/icons/epic3/ic_class_badge.png
+    - assets/icons/epic3/ic_people.png
+    - assets/icons/epic3/ic_book.png
+    - assets/icons/epic3/ic_building.png
+    - assets/icons/epic3/ic_bell.png
 
 
 

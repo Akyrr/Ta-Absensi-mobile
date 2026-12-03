@@ -10,12 +10,14 @@ class AuthShell extends StatelessWidget {
   final Widget card;
   final Widget? below;
   final bool showBack;
+  final bool showFooter;
 
   const AuthShell({
     super.key,
     required this.card,
     this.below,
     this.showBack = true,
+    this.showFooter = true,
   });
 
   @override
@@ -31,8 +33,11 @@ class AuthShell extends StatelessWidget {
                 children: [
                   _SquareButton(
                     onTap: showBack ? () => Navigator.maybePop(context) : null,
-                    child: const Icon(Icons.arrow_back,
-                        size: 20, color: AppColors.brandPrimary),
+                    child: const Icon(
+                      Icons.arrow_back,
+                      size: 20,
+                      color: AppColors.brandPrimary,
+                    ),
                   ),
                   const Spacer(),
                   Container(
@@ -42,8 +47,11 @@ class AuthShell extends StatelessWidget {
                       color: AppColors.brandPrimary,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.menu_book_outlined,
-                        color: AppColors.textWhite, size: 22),
+                    child: const Icon(
+                      Icons.menu_book_outlined,
+                      color: AppColors.textWhite,
+                      size: 22,
+                    ),
                   ),
                   const Spacer(),
                   const SizedBox(width: 40),
@@ -53,8 +61,10 @@ class AuthShell extends StatelessWidget {
             Expanded(
               child: Center(
                 child: SingleChildScrollView(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 16,
+                  ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -77,22 +87,28 @@ class AuthShell extends StatelessWidget {
                 ),
               ),
             ),
-            const Padding(
-              padding: EdgeInsets.only(bottom: 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.shield_outlined,
-                      size: 14, color: AppColors.textTertiary),
-                  SizedBox(width: 6),
-                  Text(
-                    'Jangan bagikan kode OTP kepada siapa pun.',
-                    style:
-                        TextStyle(fontSize: 11, color: AppColors.textTertiary),
-                  ),
-                ],
+            if (showFooter)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.shield_outlined,
+                      size: 14,
+                      color: AppColors.textTertiary,
+                    ),
+                    SizedBox(width: 6),
+                    Text(
+                      'Jangan bagikan kode OTP kepada siapa pun.',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textTertiary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
           ],
         ),
       ),
@@ -202,13 +218,15 @@ class PrimaryButton extends StatelessWidget {
         onPressed: loading ? null : onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: bg,
-          disabledBackgroundColor:
-              loading ? AppColors.brandPrimary : AppColors.textDisabled,
+          disabledBackgroundColor: loading
+              ? AppColors.brandPrimary
+              : AppColors.textDisabled,
           foregroundColor: AppColors.textWhite,
           disabledForegroundColor: AppColors.textWhite,
           elevation: 0,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
         child: loading
             ? Row(
@@ -223,14 +241,18 @@ class PrimaryButton extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Text(label,
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  Text(
+                    label,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                 ],
               )
             : Text(
                 label,
-                style:
-                    const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
+                ),
               ),
       ),
     );
@@ -269,8 +291,10 @@ class InfoBanner extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration:
-          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(10),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -291,9 +315,9 @@ InputDecoration fieldDecoration({
   Widget? suffix,
 }) {
   OutlineInputBorder b(Color c, [double w = 1]) => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide(color: c, width: w),
-      );
+    borderRadius: BorderRadius.circular(10),
+    borderSide: BorderSide(color: c, width: w),
+  );
   return InputDecoration(
     hintText: hint,
     hintStyle: const TextStyle(fontSize: 13, color: AppColors.textTertiary),
@@ -302,10 +326,11 @@ InputDecoration fieldDecoration({
     fillColor: AppColors.backgroundWhite,
     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
     suffixIcon: suffix,
-    enabledBorder:
-        b(error ? AppColors.statusError : AppColors.borderPrimary),
-    focusedBorder:
-        b(error ? AppColors.statusError : AppColors.brandPrimary, 1.5),
+    enabledBorder: b(error ? AppColors.statusError : AppColors.borderPrimary),
+    focusedBorder: b(
+      error ? AppColors.statusError : AppColors.brandPrimary,
+      1.5,
+    ),
     errorBorder: b(AppColors.statusError),
     disabledBorder: b(AppColors.borderPrimary),
   );
@@ -317,16 +342,16 @@ class FieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Text(
-          text,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
-          ),
-        ),
-      );
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Text(
+      text,
+      style: const TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: AppColors.textPrimary,
+      ),
+    ),
+  );
 }
 
 class FieldError extends StatelessWidget {
@@ -335,10 +360,10 @@ class FieldError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Text(
-          text,
-          style: const TextStyle(fontSize: 11, color: AppColors.statusError),
-        ),
-      );
+    padding: const EdgeInsets.only(top: 6),
+    child: Text(
+      text,
+      style: const TextStyle(fontSize: 11, color: AppColors.statusError),
+    ),
+  );
 }

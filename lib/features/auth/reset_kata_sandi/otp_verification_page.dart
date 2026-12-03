@@ -14,7 +14,18 @@ enum OtpError { none, incomplete, invalid, expired, locked }
 
 class OtpVerificationPage extends StatefulWidget {
   final String email;
-  const OtpVerificationPage({super.key, required this.email});
+  final Future<OtpResult> Function(String email, String code)? onVerifyOtp;
+  final Future<void> Function(String email)? onResendOtp;
+  final Future<void> Function(String email, String newPassword)?
+  onResetPassword;
+
+  const OtpVerificationPage({
+    super.key,
+    required this.email,
+    this.onVerifyOtp,
+    this.onResendOtp,
+    this.onResetPassword,
+  });
 
   @override
   State<OtpVerificationPage> createState() => _OtpVerificationPageState();
@@ -74,7 +85,8 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
       return;
     }
     setState(() => _loading = true);
-    final result = await AuthService.verifyOtp(widget.email, _code);
+    final verifier = widget.onVerifyOtp ?? AuthService.verifyOtp;
+    final result = await verifier(widget.email, _code);
     if (!mounted) return;
 
     switch (result) {
@@ -90,7 +102,10 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (_) => NewPasswordPage(email: widget.email),
+            builder: (_) => NewPasswordPage(
+              email: widget.email,
+              onResetPassword: widget.onResetPassword,
+            ),
           ),
         );
       case OtpResult.invalid:
@@ -110,9 +125,14 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
 
   Future<void> _resend() async {
     try {
-      await AuthService.sendOtp(widget.email);
+      final resender = widget.onResendOtp ?? AuthService.resendOtp;
+      await resender(widget.email);
     } on RateLimitException {
+      if (!mounted) return;
       _startResendTimer(AuthService.remainingCooldown);
+      return;
+    } catch (_) {
+      if (!mounted) return;
       return;
     }
     if (!mounted) return;
@@ -130,7 +150,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
       case OtpError.incomplete:
         return const InfoBanner(
           type: BannerType.error,
-          text: 'Masukkan 6 karakterkode OTP secara lengkap',
+          text: 'Masukkan 6 karakter kode OTP secara lengkap',
         );
       case OtpError.invalid:
         return const InfoBanner(
@@ -324,7 +344,6 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
     );
   }
 }
-
 
 class UpperCaseTextFormatter extends TextInputFormatter {
   @override
